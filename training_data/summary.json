@@ -1,0 +1,20 @@
+{
+  "date": "2026-05-26 15:07:33",
+  "total_examples": 200,
+  "bullying": 100,
+  "normal": 100,
+  "languages": [
+    "English",
+    "Malay",
+    "Mandarin",
+    "Cantonese"
+  ],
+  "formats": [
+    "JSONL (Ollama)",
+    "JSONL (Unsloth/HuggingFace)"
+  ],
+  "files": {
+    "ollama": "training_data\\training_data.jsonl",
+    "unsloth": "training_data\\training_data_unsloth.jsonl"
+  }
+}

@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BullyDetector V3 — Audio Tester</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg:      #0A0F1A;
+    --panel:   #111827;
+    --card:    #1A2235;
+    --border:  #1F2F45;
+    --green:   #00D68F;
+    --red:     #FF4757;
+    --yellow:  #FFB800;
+    --blue:    #3D8EFF;
+    --text:    #E8F0FE;
+    --muted:   #4A6080;
+    --mono:    'JetBrains Mono', monospace;
+    --sans:    'Syne', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* Header */
+  header {
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,15,26,0.9);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 36px; height: 36px;
+    background: var(--green);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .brand-name {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .brand-name span { color: var(--green); }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+
+  .status-dot.online { background: var(--green); animation: pulse 2s infinite; }
+  .status-dot.error  { background: var(--red); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+
+  /* Main */
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  /* Hero */
+  .hero {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background: rgba(0,214,143,0.1);
+    border: 1px solid rgba(0,214,143,0.3);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 6px 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 span { color: var(--green); }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 16px;
+    font-family: var(--mono);
+    font-weight: 300;
+  }
+
+  /* Language badges */
+  .lang-badges {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .lang-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Upload area */
+  .upload-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    margin: 24px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover,
+  .upload-zone.drag { border-color: var(--green); background: rgba(0,214,143,0.05); }
+
+  .upload-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .upload-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .upload-sub {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-bottom: 20px;
+  }
+
+  .btn-upload {
+    background: var(--green);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  #file-input { display: none; }
+
+  /* Language selector */
+  .lang-section {
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .lang-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 16px 0 12px;
+    display: block;
+  }
+
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .lang-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .lang-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .lang-btn.active { border-color: var(--blue); background: rgba(61,142,255,0.1); color: var(--blue); }
+
+  .lang-btn .lang-name { font-size: 10px; margin-top: 2px; }
+
+  /* Result */
+  .result-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    display: none;
+  }
+
+  .result-card.show { display: block; animation: slideIn 0.3s ease; }
+
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(10px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .result-header {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-label {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .result-label.bullying { color: var(--red); }
+  .result-label.normal   { color: var(--green); }
+
+  .result-badge {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .result-badge.bullying { background: rgba(255,71,87,0.1); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+  .result-badge.normal   { background: rgba(0,214,143,0.1); color: var(--green); border: 1px solid rgba(0,214,143,0.3); }
+
+  .result-body { padding: 24px; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .metric-value {
+    font-size: 28px;
+    font-weight: 800;
+    font-family: var(--mono);
+    margin-bottom: 4px;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: var(--mono);
+  }
+
+  /* Confidence bar */
+  .conf-bar-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .conf-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .conf-bar-bg {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .conf-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s ease;
+    width: 0%;
+  }
+
+  /* History */
+  .history-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .history-header {
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .history-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: var(--mono);
+  }
+
+  .btn-clear {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.2s;
+  }
+
+  .btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+  .history-list { max-height: 300px; overflow-y: auto; }
+
+  .history-item {
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    transition: background 0.15s;
+  }
+
+  .history-item:hover { background: var(--card); }
+  .history-item:last-child { border-bottom: none; }
+
+  .history-file { color: var(--text); flex: 1; }
+  .history-result { font-weight: 700; margin: 0 12px; }
+  .history-result.bullying { color: var(--red); }
+  .history-result.normal   { color: var(--green); }
+  .history-conf { color: var(--muted); }
+  .history-time { color: var(--muted); font-size: 10px; margin-left: 12px; }
+
+  .history-empty {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .loading.show { display: block; }
+
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Error */
+  .error-msg {
+    display: none;
+    background: rgba(255,71,87,0.1);
+    border: 1px solid rgba(255,71,87,0.3);
+    color: var(--red);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-bottom: 24px;
+  }
+
+  .error-msg.show { display: block; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    header { padding: 16px 20px; }
+    main   { padding: 32px 16px; }
+    .lang-grid { grid-template-columns: repeat(2, 1fr); }
+    .metrics   { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🛡</div>
+    <div class="brand-name">Bully<span>Detector</span> V3</div>
+  </div>
+  <div class="status-pill">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Connecting...</span>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag">YAMNet + Whisper AI</div>
+    <h1>Audio Bullying<br><span>Detection</span></h1>
+    <p>Upload an audio file to analyse for bullying content</p>
+    <div class="lang-badges">
+      <span class="lang-badge">🇬🇧 English</span>
+      <span class="lang-badge">🇲🇾 Malay / BM</span>
+      <span class="lang-badge">🇨🇳 Mandarin</span>
+      <span class="lang-badge">🗣 Cantonese</span>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- Upload card -->
+  <div class="upload-card">
+    <div class="upload-zone" id="upload-zone">
+      <span class="upload-icon">🎙</span>
+      <div class="upload-title">Drop audio file here</div>
+      <div class="upload-sub">Supports WAV · MP3 · FLAC · OGG · M4A</div>
+      <button class="btn-upload" onclick="document.getElementById('file-input').click()">
+        Choose File
+      </button>
+      <input type="file" id="file-input"
+             accept=".wav,.mp3,.flac,.ogg,.m4a,audio/*">
+    </div>
+
+    <!-- Language selector -->
+    <div class="lang-section">
+      <span class="lang-label">Speech Language (for transcription)</span>
+      <div class="lang-grid">
+        <button class="lang-btn active" data-lang="auto" onclick="selectLang(this)">
+          🌐<div class="lang-name">Auto Detect</div>
+        </button>
+        <button class="lang-btn" data-lang="en" onclick="selectLang(this)">
+          🇬🇧<div class="lang-name">English</div>
+        </button>
+        <button class="lang-btn" data-lang="ms" onclick="selectLang(this)">
+          🇲🇾<div class="lang-name">Malay / BM</div>
+        </button>
+        <button class="lang-btn" data-lang="zh" onclick="selectLang(this)">
+          🇨🇳<div class="lang-name">Mandarin</div>
+        </button>
+        <button class="lang-btn" data-lang="yue" onclick="selectLang(this)">
+          🗣<div class="lang-name">Cantonese</div>
+        </button>
+        <button class="lang-btn" data-lang="ta" onclick="selectLang(this)">
+          🇮🇳<div class="lang-name">Tamil</div>
+        </button>
+        <button class="lang-btn" data-lang="ar" onclick="selectLang(this)">
+          🇦🇪<div class="lang-name">Arabic</div>
+        </button>
+        <button class="lang-btn" data-lang="id" onclick="selectLang(this)">
+          🇮🇩<div class="lang-name">Indonesian</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Analysing audio...</div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="result-card">
+    <div class="result-header">
+      <div class="result-label" id="result-label">—</div>
+      <div class="result-badge" id="result-badge">—</div>
+    </div>
+    <div class="result-body">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-value" id="metric-conf">—</div>
+          <div class="metric-label">Confidence</div>
+        </div>
+        <div class="metric">
+          <div class="metric-value" id="metric-prob">—</div>
+          <div class="metric-label">Bully Prob</div>
+        </div>
+        <div class="metric">
+          <div class="metric-value" id="metric-cert">—</div>
+          <div class="metric-label">Certainty</div>
+        </div>
+      </div>
+      <div class="conf-bar-wrap">
+        <div class="conf-bar-label">
+          <span>Normal</span>
+          <span id="bar-pct">0%</span>
+          <span>Bullying</span>
+        </div>
+        <div class="conf-bar-bg">
+          <div class="conf-bar-fill" id="conf-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-card">
+    <div class="history-header">
+      <div class="history-title">Test History</div>
+      <button class="btn-clear" onclick="clearHistory()">Clear</button>
+    </div>
+    <div class="history-list" id="history-list">
+      <div class="history-empty">No files tested yet</div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const API = "http://localhost:8000";
+  let selectedLang = "auto";
+  let testHistory  = [];
+
+  // Check API status
+  async function checkStatus() {
+    try {
+      const r = await fetch(`${API}/status`, {signal: AbortSignal.timeout(3000)});
+      const d = await r.json();
+      const dot  = document.getElementById("status-dot");
+      const text = document.getElementById("status-text");
+      if (d.model_loaded) {
+        dot.className  = "status-dot online";
+        text.textContent = "Model Ready";
+      } else {
+        dot.className  = "status-dot error";
+        text.textContent = "Model Not Loaded";
+      }
+    } catch {
+      const dot  = document.getElementById("status-dot");
+      const text = document.getElementById("status-text");
+      dot.className    = "status-dot error";
+      text.textContent = "API Offline";
+    }
+  }
+
+  checkStatus();
+  setInterval(checkStatus, 10000);
+
+  // Language selection
+  function selectLang(btn) {
+    document.querySelectorAll(".lang-btn")
+            .forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedLang = btn.dataset.lang;
+  }
+
+  // File input
+  document.getElementById("file-input")
+    .addEventListener("change", e => {
+      if (e.target.files[0]) analyseFile(e.target.files[0]);
+    });
+
+  // Drag and drop
+  const zone = document.getElementById("upload-zone");
+  zone.addEventListener("dragover", e => {
+    e.preventDefault(); zone.classList.add("drag");
+  });
+  zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault(); zone.classList.remove("drag");
+    if (e.dataTransfer.files[0]) analyseFile(e.dataTransfer.files[0]);
+  });
+
+  async function analyseFile(file) {
+    // Show loading
+    document.getElementById("loading").classList.add("show");
+    document.getElementById("result-card").classList.remove("show");
+    document.getElementById("error-msg").classList.remove("show");
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("language", selectedLang);
+
+    try {
+      const r = await fetch(`${API}/predict`, {
+        method: "POST",
+        body:   formData,
+      });
+
+      if (!r.ok) throw new Error(`Server error: ${r.status}`);
+      const data = await r.json();
+      if (data.error) throw new Error(data.error);
+
+      showResult(data);
+      addToHistory(data);
+
+    } catch (e) {
+      showError(e.message);
+    } finally {
+      document.getElementById("loading").classList.remove("show");
+    }
+  }
+
+  function showResult(data) {
+    const card   = document.getElementById("result-card");
+    const label  = document.getElementById("result-label");
+    const badge  = document.getElementById("result-badge");
+    const conf   = document.getElementById("metric-conf");
+    const prob   = document.getElementById("metric-prob");
+    const cert   = document.getElementById("metric-cert");
+    const bar    = document.getElementById("conf-bar");
+    const barPct = document.getElementById("bar-pct");
+
+    const isBully = data.label === "bullying";
+
+    label.textContent  = isBully ? "🚨 Bullying Detected" : "✅ Normal Sound";
+    label.className    = `result-label ${data.label}`;
+    badge.textContent  = data.certainty;
+    badge.className    = `result-badge ${data.label}`;
+    conf.textContent   = `${data.confidence}%`;
+    prob.textContent   = `${data.bully_prob}%`;
+    cert.textContent   = data.certainty;
+
+    conf.style.color = isBully ? "var(--red)" : "var(--green)";
+
+    bar.style.width      = `${data.bully_prob}%`;
+    bar.style.background = isBully ? "var(--red)" : "var(--green)";
+    barPct.textContent   = `${data.bully_prob}%`;
+
+    card.classList.add("show");
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("error-msg");
+    el.textContent = `Error: ${msg} — Make sure yamnet_api.py is running on port 8000`;
+    el.classList.add("show");
+  }
+
+  function addToHistory(data) {
+    testHistory.unshift(data);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById("history-list");
+    if (!testHistory.length) {
+      list.innerHTML = '<div class="history-empty">No files tested yet</div>';
+      return;
+    }
+    list.innerHTML = testHistory.map(h => `
+      <div class="history-item">
+        <span class="history-file">${h.filename}</span>
+        <span class="history-result ${h.label}">
+          ${h.label === "bullying" ? "BULLYING" : "NORMAL"}
+        </span>
+        <span class="history-conf">${h.confidence}%</span>
+        <span class="history-time">${h.timestamp.split(' ')[1]}</span>
+      </div>
+    `).join('');
+  }
+
+  async function clearHistory() {
+    try {
+      await fetch(`${API}/clear`, {method: "POST"});
+    } catch {}
+    testHistory = [];
+    renderHistory();
+  }
+</script>
+</body>
+</html>

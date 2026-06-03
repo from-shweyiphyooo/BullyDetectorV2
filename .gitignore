@@ -1,0 +1,57 @@
+# ── Large folders — do NOT push to GitHub ────────────────────────────────────
+
+# Python virtual environment (never push this — use requirements.txt instead)
+venv/
+env/
+.venv/
+
+# Kaggle audio dataset (thousands of WAV files)
+kaggle_data/
+
+# Large binary files
+dataset.zip
+ffmpeg.exe
+*.exe
+*.zip
+
+# Mosquitto source code (not your code, just a dependency)
+mosquitto-2.1.2/
+
+# ML model files (too large for GitHub, download from HuggingFace instead)
+models/
+
+# Fine-tuned model weights (large binary files)
+model_output/
+model_output_gguf/
+
+# Audio recordings and dataset WAV files
+dataset/
+recordings/
+
+# Database files
+db/
+*.db
+*.sqlite
+
+# ── Python cache — auto-generated, not needed ─────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+
+# ── Environment and secrets ───────────────────────────────────────────────────
+.env
+*.env
+config_secret.py
+
+# ── OS files ──────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── VS Code settings (optional — remove this line if you want to share them) ──
+.vscode/
